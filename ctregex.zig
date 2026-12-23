@@ -52,7 +52,7 @@ fn ctEncode(comptime str: []const u21, comptime encoding: Encoding) []const enco
     var len: usize = 0;
     for (str) |c| len += charLenInEncoding(c, encoding);
 
-    var result: [len]encoding.CharT() = undefined;
+    comptime var result: [len]encoding.CharT() = undefined;
     var idx: usize = 0;
     for (str) |c| {
         switch (encoding) {
@@ -194,7 +194,8 @@ const RegexParser = struct {
         var error_buf2: [128]u8 = undefined;
         const error_slice1 = std.fmt.bufPrint(&error_buf1, "error: {}: ", .{parser.iterator.i - 1}) catch unreachable;
         const error_slice2 = std.fmt.bufPrint(&error_buf2, fmt, args) catch unreachable;
-        @compileError("\n" ++ error_slice1 ++ error_slice2 ++ line_prefix ++ parser.iterator.bytes[start_idx..end_idx] ++ line_suffix ++ " " ** (start_spaces + line_prefix.len - 2) ++ "^");
+        const padding: [start_spaces + line_prefix.len - 2]u8 = @splat(' ');
+        @compileError("\n" ++ error_slice1 ++ error_slice2 ++ line_prefix ++ parser.iterator.bytes[start_idx..end_idx] ++ line_suffix ++ padding ++ "^");
     }
 
     const ParseResult = struct {
@@ -898,10 +899,10 @@ pub fn MatchResult(comptime regex: []const u8, comptime options: MatchOptions) t
             const Self = @This();
 
             slice: []const CharT,
-            captures: [capture_len]?[]const CharT = [1]?[]const CharT{null} ** capture_len,
+            captures: [capture_len]?[]const CharT = @splat(null),
 
             inline fn resetCaptures(self: *Self) void {
-                self.captures = [1]?[]const CharT{null} ** capture_len;
+                self.captures = @splat(null);
             }
 
             pub const capture = if (capture_len != 0)
